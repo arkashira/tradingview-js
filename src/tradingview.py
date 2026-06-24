@@ -1,37 +1,32 @@
-import heapq
-import time
 from dataclasses import dataclass
-from typing import Callable, Dict
+from typing import List
 
 @dataclass
-class SymbolPrice:
-    symbol: str
+class Candle:
+    open: float
+    high: float
+    low: float
+    close: float
+    volume: int
+
+@dataclass
+class Tick:
     price: float
-    timestamp: float
+    volume: int
 
-class TradingView:
+class TradingViewStream:
     def __init__(self):
-        self.subscriptions: Dict[str, Callable] = {}
-        self.price_queue: Dict[str, list] = {}
+        self.candles = []
+        self.ticks = []
 
-    def subscribe(self, symbol: str, callback: Callable):
-        self.subscriptions[symbol] = callback
-        if symbol not in self.price_queue:
-            self.price_queue[symbol] = []
+    def emit_candle(self, candle: Candle):
+        self.candles.append(candle)
 
-    def unsubscribe(self, symbol: str):
-        if symbol in self.subscriptions:
-            del self.subscriptions[symbol]
-            del self.price_queue[symbol]
+    def emit_tick(self, tick: Tick):
+        self.ticks.append(tick)
 
-    def update_price(self, symbol: str, price: float):
-        if symbol in self.subscriptions:
-            self.price_queue[symbol].append((price, time.time()))
-            self._trigger_callback(symbol)
+    def get_candles(self) -> List[Candle]:
+        return self.candles
 
-    def _trigger_callback(self, symbol: str):
-        if symbol in self.subscriptions:
-            callback = self.subscriptions[symbol]
-            if self.price_queue[symbol]:
-                price, timestamp = self.price_queue[symbol].pop(0)
-                callback(SymbolPrice(symbol, price, timestamp))
+    def get_ticks(self) -> List[Tick]:
+        return self.ticks
